@@ -61,6 +61,10 @@ Step 4. **Review 并更新项目级别上下文**
 
 Agent 的流程和规范是由他们拥有的 skills 决定的。每个 agent 会有 1-2 个关键 skills 来决定流程。
 
+## Headless 模式
+
+本项目支持无头模式。当你希望使用 OpenCode CLI 使用本项目的时候，可以使用 opencode_headless.json 中的配置。将 opencode_headless.json 拷贝到项目目录下，并改名为 opencode.json 即可。
+
 ## 参考
 
 在搭建这个项目的框架时，我主要研究和参考了以下的项目已研究规范的软件开发流程。
