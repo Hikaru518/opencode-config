@@ -4,7 +4,7 @@ mode: primary
 temperature: 0.5
 permission:
   "*": allow
-  bash: ask
+  bash: allow
   websearch: allow
   lsp: allow
   skill:

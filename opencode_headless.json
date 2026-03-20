@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [".opencode/instructions/headless.md"],
+  "permission": {
+    "*": "allow",
+    "bash": "allow",
+    "edit": "allow",
+    "webfetch": "allow"
+  }
+}
