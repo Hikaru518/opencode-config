@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMMAND_NAME="opencode-config-init"
+
+resolve_script_dir() {
+  local source_path="${BASH_SOURCE[0]}"
+
+  while [[ -L "${source_path}" ]]; do
+    local link_dir
+    link_dir="$(cd -P "$(dirname "${source_path}")" && pwd)"
+    source_path="$(readlink "${source_path}")"
+    [[ "${source_path}" != /* ]] && source_path="${link_dir}/${source_path}"
+  done
+
+  cd -P "$(dirname "${source_path}")" && pwd
+}
+
+SCRIPT_DIR="$(resolve_script_dir)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+SOURCE_OPENCODE_DIR="${REPO_ROOT}/.opencode"
+SOURCE_CONFIG_DEFAULT="${REPO_ROOT}/opencode.json"
+SOURCE_CONFIG_HEADLESS="${REPO_ROOT}/opencode_headless.json"
+
+TARGET_DIR="$(pwd)"
+TARGET_OPENCODE_DIR="${TARGET_DIR}/.opencode"
+TARGET_CONFIG_PATH="${TARGET_DIR}/opencode.json"
+
+HEADLESS_MODE=false
+
+print_help() {
+  cat <<EOF
+用法:
+  ${COMMAND_NAME} [--headless] [--help]
+
+说明:
+  在当前工作目录初始化 opencode 配置。
+  - 复制 .opencode 模板目录到当前目录
+  - 复制配置文件到 ./opencode.json
+
+参数:
+  --headless   使用 ${SOURCE_CONFIG_HEADLESS} 作为配置来源，并写入 ./opencode.json
+  --help, -h   显示帮助信息并退出
+
+行为约定:
+  - 如果当前目录已存在 .opencode，会直接报错并退出，不做任何写入
+  - 默认会使用 ${SOURCE_CONFIG_DEFAULT} 作为配置来源
+  - 初始化时会跳过 .opencode/node_modules 和 .opencode/package-lock.json
+
+示例:
+  ${COMMAND_NAME}
+  ${COMMAND_NAME} --headless
+  ${COMMAND_NAME} --help
+EOF
+}
+
+copy_opencode_template() {
+  local source_dir="$1"
+  local target_dir="$2"
+
+  mkdir -p "${target_dir}"
+
+  shopt -s dotglob nullglob
+  for item in "${source_dir}"/*; do
+    local base_name
+    base_name="$(basename "${item}")"
+
+    case "${base_name}" in
+      node_modules|package-lock.json)
+        continue
+        ;;
+    esac
+
+    cp -R "${item}" "${target_dir}/"
+  done
+  shopt -u dotglob nullglob
+}
+
+while (($# > 0)); do
+  case "$1" in
+    --headless)
+      HEADLESS_MODE=true
+      ;;
+    --help|-h)
+      print_help
+      exit 0
+      ;;
+    *)
+      echo "错误: 未知参数 '$1'" >&2
+      echo >&2
+      print_help >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+if [[ ! -d "${SOURCE_OPENCODE_DIR}" ]]; then
+  echo "错误: 未找到模板目录 ${SOURCE_OPENCODE_DIR}" >&2
+  exit 1
+fi
+
+if [[ -e "${TARGET_OPENCODE_DIR}" ]]; then
+  echo "错误: 当前目录已存在 .opencode，未执行初始化。请手动处理后重试。" >&2
+  exit 1
+fi
+
+if [[ "${HEADLESS_MODE}" == "true" ]]; then
+  SOURCE_CONFIG_PATH="${SOURCE_CONFIG_HEADLESS}"
+else
+  SOURCE_CONFIG_PATH="${SOURCE_CONFIG_DEFAULT}"
+fi
+
+if [[ ! -f "${SOURCE_CONFIG_PATH}" ]]; then
+  echo "错误: 未找到配置文件 ${SOURCE_CONFIG_PATH}" >&2
+  exit 1
+fi
+
+copy_opencode_template "${SOURCE_OPENCODE_DIR}" "${TARGET_OPENCODE_DIR}"
+cp "${SOURCE_CONFIG_PATH}" "${TARGET_CONFIG_PATH}"
+
+echo "初始化完成: ${TARGET_DIR}"
+echo "- 已创建: .opencode"
+echo "- 已写入: opencode.json (来源: ${SOURCE_CONFIG_PATH})"
